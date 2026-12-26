@@ -1,4 +1,4 @@
-# Ultraball, mi Pokédex personal chulisima
+# Ultraball, mi Pokédex pensada para ver datos de manera rapidísima.
 
 [![Ver demo](https://img.shields.io/badge/Ver_demo-Pulsa_aqu%C3%AD-ffcc33?style=for-the-badge&labelColor=233044)](https://kikeegg.github.io/AppPokemon/)
 
