@@ -1,5 +1,7 @@
 # Ultraball, mi Pokédex personal chulisima
 
+[![Ver demo](https://img.shields.io/badge/Ver_demo-Pulsa_aqu%C3%AD-ffcc33?style=for-the-badge&labelColor=233044)](https://kikeegg.github.io/AppPokemon/)
+
 Web app (HTML + JavaScript puro) pensada para iPhone: se abre desde Safari y se añade a la pantalla de inicio como si fuera una app.
 Busca un Pokémon (por nombre en español o inglés, o por número) y ve sus stats, habilidades, evoluciones y debilidades.
 
