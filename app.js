@@ -531,8 +531,11 @@ function construirIndice(d) {
 }
 
 async function cargarDatos() {
+    const control = new AbortController();
+    const temporizador = setTimeout(() => control.abort(), TIEMPO_ESPERA_MS);
+
     try {
-        const respuesta = await fetch("datos.json");
+        const respuesta = await fetch("datos.json", { signal: control.signal });
 
         if (!respuesta.ok) {
             throw new Error(`Error ${respuesta.status}`);
@@ -543,6 +546,8 @@ async function cargarDatos() {
     } catch (error) {
         console.error("No se pudo cargar datos.json (la app funciona, pero sin nombres en español):", error);
         return false;
+    } finally {
+        clearTimeout(temporizador);
     }
 }
 

@@ -7,7 +7,7 @@
 
 const CACHE_ESTATICO = "ultraball-estatico-v1";
 const CACHE_API = "ultraball-api-v1";
-const CACHE_IMAGENES = "ultraball-imagenes-v1";
+const CACHE_IMAGENES = "ultraball-imagenes-v2";
 const CACHES_ACTUALES = [CACHE_ESTATICO, CACHE_API, CACHE_IMAGENES];
 
 const MAX_API = 800;
@@ -128,29 +128,39 @@ async function redPrimero(event) {
     }
 }
 
+/* Guardar en caché es opcional: si falla (p. ej. sin espacio), la respuesta de la red sigue valiendo */
+async function guardarSinFallar(cache, peticion, respuesta, nombreCache, maximo) {
+    try {
+        await cache.put(peticion, respuesta);
+        await recortar(nombreCache, maximo);
+    } catch (error) {
+        console.warn("No se pudo guardar en caché:", error);
+    }
+}
+
 async function guardadaYActualiza(event, nombreCache, maximo) {
     const peticion = event.request;
     const cache = await caches.open(nombreCache);
     const guardada = await cache.match(peticion);
 
     const actualizacion = fetch(peticion)
-        .then(async respuesta => {
-            if (esRespuestaGuardable(respuesta)) {
-                await cache.put(peticion, respuesta.clone());
-                await recortar(nombreCache, maximo);
-            }
+        .then(respuesta => {
+            const guardado = esRespuestaGuardable(respuesta)
+                ? guardarSinFallar(cache, peticion, respuesta.clone(), nombreCache, maximo)
+                : Promise.resolve();
 
-            return respuesta;
+            return { respuesta, guardado };
         })
         .catch(() => null);
 
+    event.waitUntil(actualizacion.then(resultado => resultado?.guardado));
+
     if (guardada) {
-        event.waitUntil(actualizacion);
         return guardada;
     }
 
-    const respuesta = await actualizacion;
-    return respuesta || Response.error();
+    const resultado = await actualizacion;
+    return resultado?.respuesta || Response.error();
 }
 
 async function cachePrimero(event, nombreCache, maximo) {
@@ -162,10 +172,11 @@ async function cachePrimero(event, nombreCache, maximo) {
         return guardada;
     }
 
-    const respuesta = await fetch(peticion);
+    /* Con CORS la respuesta no es "opaca": Chrome reserva unos 7 MB de cuota por cada imagen opaca */
+    const respuesta = await fetch(peticion.url, { mode: "cors", credentials: "omit" });
 
     if (esRespuestaGuardable(respuesta)) {
-        event.waitUntil(cache.put(peticion, respuesta.clone()).then(() => recortar(nombreCache, maximo)));
+        event.waitUntil(guardarSinFallar(cache, peticion, respuesta.clone(), nombreCache, maximo));
     }
 
     return respuesta;
